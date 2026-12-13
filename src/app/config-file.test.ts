@@ -14,7 +14,7 @@ describe("экспорт и импорт конфигурации", () => {
   it("пишет в файл целочисленную версию формата", () => {
     const file = JSON.parse(exportConfig(seedConfig));
 
-    expect(file.version).toBe(CONFIG_VERSION);
+    expect(file.version).toBe(1);
     expect(Number.isInteger(file.version)).toBe(true);
   });
 
@@ -33,7 +33,7 @@ describe("экспорт и импорт конфигурации", () => {
   it("игнорирует неизвестные поля, чтобы файлы с будущими необязательными полями читались", () => {
     const result = parseWith((file) => {
       file.exportedBy = "later";
-      file.users[0].nickname = "an";
+      file.users[0].position = "Бухгалтер";
     });
 
     expect(result).toEqual({ ok: true, config: seedConfig });
@@ -70,14 +70,20 @@ describe("проверка файла импорта", () => {
     ]);
   });
 
-  it("отвергает отсутствующий список", () => {
-    expect(errorsOf(parseWith((file) => delete file.groups))).toEqual([
+  it("требует список групп даже у сотрудников без групп", () => {
+    const file = {
+      version: 1,
+      users: [{ id: "anna", name: "Анна", groupIds: [] }],
+      services: [],
+      permissions: [],
+    };
+    expect(errorsOf(parseConfigFile(JSON.stringify(file)))).toEqual([
       "Поле groups должно быть списком",
     ]);
   });
 
-  it("отвергает запись неправильной формы с указанием места", () => {
-    expect(errorsOf(parseWith((file) => (file.users[1].name = 5)))).toEqual([
+  it.each(["", 5])("указывает запись и поле при недопустимом имени %j", (name) => {
+    expect(errorsOf(parseWith((file) => (file.users[1].name = name)))).toEqual([
       "users[1]: поле name должно быть непустой строкой",
     ]);
   });

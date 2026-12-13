@@ -51,7 +51,25 @@ describe("calculateAccess", () => {
     ]);
   });
 
-  it("называет источники нескольких групп", () => {
+  it("показывает группы в порядке разрешений, даже если сотрудник вступил в них в другом порядке", () => {
+    const result = calculateAccess(
+      {
+        ...config,
+        permissions: [
+          { id: "p5", subject: { type: "group", id: "support" }, serviceId: "ledger" },
+          ...config.permissions,
+        ],
+      },
+      { userId: "anna", serviceId: "ledger", at },
+    );
+
+    expect(result.sources).toEqual([
+      { kind: "group", permissionId: "p5", groupId: "support" },
+      { kind: "group", permissionId: "p2", groupId: "accounting" },
+    ]);
+  });
+
+  it("исключает прямое разрешение другого сотрудника", () => {
     const result = calculateAccess(config, { userId: "anna", serviceId: "ledger", at });
 
     expect(result.sources).toEqual([{ kind: "group", permissionId: "p2", groupId: "accounting" }]);
@@ -63,10 +81,13 @@ describe("calculateAccess", () => {
     expect(result).toEqual({ granted: false, sources: [] });
   });
 
-  it("не берёт разрешения чужих групп и других сервисов", () => {
-    const result = calculateAccess(config, { userId: "boris", serviceId: "unknown", at });
+  it("не учитывает прямые и групповые разрешения на другие сервисы", () => {
+    const result = calculateAccess(
+      { ...config, services: [...config.services, { id: "wiki", name: "Вики" }] },
+      { userId: "boris", serviceId: "wiki", at },
+    );
 
-    expect(result.granted).toBe(false);
+    expect(result).toEqual({ granted: false, sources: [] });
   });
 
   it("принимает момент расчёта параметром и даёт тот же ответ в любое время", () => {

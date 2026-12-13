@@ -27,6 +27,14 @@ describe("хранение конфигурации в браузере", () => 
     expect(loadConfig(storage)).toEqual(seedConfig);
   });
 
+  it("открывает учебные данные, когда браузер запрещает чтение", () => {
+    const storage = createStorage();
+    storage.getItem = () => {
+      throw new DOMException("Чтение запрещено", "SecurityError");
+    };
+    expect(loadConfig(storage)).toEqual(seedConfig);
+  });
+
   it("возвращает сохранённую конфигурацию", () => {
     const changed = { ...seedConfig, permissions: seedConfig.permissions.slice(1) };
     saveConfig(storage, changed);
